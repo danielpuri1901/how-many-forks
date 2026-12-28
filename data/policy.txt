@@ -1,0 +1,5 @@
+epochs=5711
+foods_per_game=10.007
+steps_per_game=78.431
+numpy=2.4.2
+trained_on=Apple M2, NumPy with the original code, seed 0
