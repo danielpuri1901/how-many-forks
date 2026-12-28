@@ -134,4 +134,5 @@ def trace(games=300):
 
 if __name__ == "__main__":
     sys.path.insert(0, str(pathlib.Path(sys.argv[2]).resolve()))
+    (ROOT / "data").mkdir(exist_ok=True)  # git does not keep empty folders
     {"train": train, "states": states, "trace": trace}[sys.argv[1]]()
