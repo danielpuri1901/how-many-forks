@@ -5,6 +5,7 @@
   python3 tools/analyze.py results/cpu-check.txt --print   only print the table
 """
 import hashlib
+import math
 import pathlib
 import random
 import re
@@ -38,10 +39,10 @@ def parse(path):
 
 
 def interval(values, seed=0, resamples=10000):
-    """95% percentile bootstrap of the mean, resampling moves."""
+    """95% percentile bootstrap of the mean, resampling moves. fsum gives the same digits in every Python version."""
     rng, n = random.Random(seed), len(values)
-    means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(resamples))
-    return sum(values) / n, means[int(0.025 * resamples)], means[int(0.975 * resamples) - 1]
+    means = sorted(math.fsum(rng.choices(values, k=n)) / n for _ in range(resamples))
+    return math.fsum(values) / n, means[int(0.025 * resamples)], means[int(0.975 * resamples) - 1]
 
 
 def table(moves):

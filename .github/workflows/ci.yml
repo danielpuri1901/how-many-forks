@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: the plan has not changed since its first commit
@@ -13,7 +13,7 @@ jobs:
           first=$(git log --reverse --format=%H -- README.md | head -1)
           plan() { sed -n '/<!-- plan:start -->/,/<!-- plan:end -->/p'; }
           diff <(git show "$first:README.md" | plan) <(plan < README.md)
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: danielpuri1901/snake-rl-from-scratch
           ref: 519ae9efe8e7c51ed448e167a66c12cee97d80e0
@@ -45,7 +45,7 @@ jobs:
         run: |
           python3 tools/make_notebook.py --check
           if [ -f results/gpu.txt ]; then python3 tools/analyze.py results/gpu.txt --check; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cpu-check
           path: |
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: install only nvcc and the cuRAND headers
         run: |
           wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
