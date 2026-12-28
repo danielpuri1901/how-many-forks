@@ -60,18 +60,42 @@ def verdict(rows, moves):
     if len(moves) < 30:
         return f"No conclusion: only {len(moves)} decisive moves, and the plan asks for 30."
     lines = []
+    mean, low, high = rows[FORKS.index(8)]["difference"]
+    if low > 0:
+        lines.append("**At 8 forks, forks beat whole-run credit that starts at the same state and uses the same number of steps.**")
+    else:
+        lines.append("**The forks failed the rule that was fixed before the run.**\n"
+                     "At 8 forks they do not beat whole-run credit that starts at the same state and uses the same number of steps.")
+    lines.append(f"The right sign: {100 * rows[FORKS.index(8)]['fork'][0]:.1f}% with forks, "
+                 f"{100 * rows[FORKS.index(8)]['atstate'][0]:.1f}% with whole-run credit, "
+                 f"{100 * rows[FORKS.index(8)]['fromstart'][0]:.1f}% with the usual GRPO credit from the start of the game.")
+    lines.append(f"Forks minus whole-run credit: {100 * mean:+.1f} points (95% interval {100 * low:+.1f} to {100 * high:+.1f}).")
     if halves:
         lines.append(f"The truth failed: its two halves disagree on {halves} decisive moves.")
     else:
         lines.append(f"The two halves of the truth agree on all {len(moves)} decisive moves.")
-    mean, low, high = rows[FORKS.index(8)]["difference"]
-    result = "beat" if low > 0 else "do not beat"
-    lines.append(f"At 8 forks, forks {result} whole-run credit at equal budget: "
-                 f"{100 * mean:+.1f} points (95% interval {100 * low:+.1f} to {100 * high:+.1f}).")
     enough = [r["forks"] for r in rows if r["fork"][0] >= 0.95]
     lines.append(f"Forks needed for a share of 95%: {enough[0]}." if enough
                  else "No fork count up to 64 reaches a share of 95%.")
     return "\n".join(lines)
+
+
+def by_likelihood(moves):
+    """Not in the plan: the same comparison for the rarer and the likelier half of the decisive moves."""
+    order, half = sorted(moves, key=lambda m: m["p"]), len(moves) // 2
+    out = ["### Seen after the run", "",
+           "This split was not in the plan, so treat it as a lead and not as a test.",
+           "We sorted the decisive moves by how likely the policy was to pick them and cut the list in half.", "",
+           "| Moves | Policy picks the move | Forks, N = 8 | Whole-run credit | Difference in points |", "|---|---|---|---|---|"]
+    for name, group in (("rarer half", order[:half]), ("likelier half", order[half:])):
+        i = FORKS.index(8)
+        mean, low, high = interval([m["fork"][i] - m["atstate"][i] for m in group])
+        out.append(f"| {name} | {100 * group[0]['p']:.0f}% to {100 * group[-1]['p']:.0f}% | "
+                   f"{show(interval([m['fork'][i] for m in group]))} | {show(interval([m['atstate'][i] for m in group]))} | "
+                   f"{100 * mean:+.1f} ({100 * low:+.1f} to {100 * high:+.1f}) |")
+    return "\n".join(out + ["", "A likely reason: whole runs from the state rarely try a rare move, so few runs show what it leads to.",
+                            "A fork always tries it.",
+                            "For a likely move, whole runs try it often, and the same runs also give the average to compare with."])
 
 
 def show(value):
@@ -120,9 +144,12 @@ def outputs(path):
     summary = "forks,method,share,low,high,steps\n" + "".join(
         f"{r['forks']},{m},{r[m][0]:.4f},{r[m][1]:.4f},{r[m][2]:.4f},{steps[r['forks']][j]:.1f}\n"
         for r in rows for j, m in enumerate(("fork", "atstate", "fromstart")))
-    section = (f"<!-- results:start -->\n{verdict(rows, moves)}\n\n![Share of decisive moves with the right sign]"
+    finished, planned = (re.search(rf"\b{key}=(\d+)", meta).group(1) for key in ("moves", "states"))
+    coverage = f"The run finished {int(finished):,} of {int(planned):,} moves, and {len(moves)} of them are decisive."
+    section = (f"<!-- results:start -->\n{coverage}\n{verdict(rows, moves)}\n\n![Share of decisive moves with the right sign]"
                f"(results/chart.svg)\n\n{markdown(rows, steps)}\n\n"
-               f"Each share is a percentage with its 95% interval over {len(moves)} decisive moves.\n"
+               f"Each share is a percentage with its 95% interval over {len(moves)} decisive moves.\n\n"
+               f"{by_likelihood(moves)}\n"
                f"<!-- results:end -->")
     readme = (ROOT / "README.md").read_text()
     readme, count = re.subn(r"<!-- results:start -->.*?<!-- results:end -->", lambda _: section, readme, flags=re.S)
