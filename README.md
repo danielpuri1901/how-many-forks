@@ -2,7 +2,9 @@
 
 How many forks of a running agent do you need to get the sign of a decisive move right?
 
-No result yet. The plan below was committed before the first run.
+Work in progress, no results yet.
+
+The plan below was committed before the first run.
 
 <!-- plan:start -->
 ## The plan, fixed before the first run

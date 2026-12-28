@@ -1,0 +1,7 @@
+forks
+forks_gpu
+bug_*
+trace.txt
+results.csv
+snake/
+__pycache__/

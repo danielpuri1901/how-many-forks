@@ -1,0 +1,68 @@
+name: ci
+on: [push, workflow_dispatch]
+jobs:
+  cpu:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: the plan has not changed since its first commit
+        run: |
+          first=$(git log --reverse --format=%H -- README.md | head -1)
+          plan() { sed -n '/<!-- plan:start -->/,/<!-- plan:end -->/p'; }
+          diff <(git show "$first:README.md" | plan) <(plan < README.md)
+      - uses: actions/checkout@v4
+        with:
+          repository: danielpuri1901/snake-rl-from-scratch
+          ref: 519ae9efe8e7c51ed448e167a66c12cee97d80e0
+          path: snake
+      - run: pip install numpy==2.1.3
+      - name: record games with the original Python code
+        run: python3 tools/snake.py trace snake
+      - name: build the same .cu file as plain C++
+        run: |
+          build() { g++ -O3 -march=native -fopenmp -std=c++17 -Wall -x c++ forks.cu -o "$@"; }
+          build forks
+          build bug_shared_stream -DBUG_SHARED_STREAM
+          build bug_respawn -DBUG_RESPAWN
+      - name: checks
+        run: ./forks test
+      - name: planted bugs must be caught
+        run: |
+          for bug in bug_shared_stream bug_respawn; do
+            echo "== $bug"
+            if ./$bug test > $bug.log; then cat $bug.log; echo "$bug was NOT caught"; exit 1; fi
+            grep -E "FAIL|failed" $bug.log
+          done
+      - name: small run end to end on the CPU
+        run: |
+          ./forks run --out results.csv --forks 2000 --replicas 20 --max-states 64 --seconds 900
+          python3 tools/report.py results.csv cpu-check=not-the-result | tee cpu-check.txt
+          python3 tools/analyze.py cpu-check.txt --print
+      - name: notebook and results match their sources
+        run: |
+          python3 tools/make_notebook.py --check
+          if [ -f results/gpu.txt ]; then python3 tools/analyze.py results/gpu.txt --check; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-check
+          path: |
+            cpu-check.txt
+            results.csv
+  nvcc:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: install only nvcc and the cuRAND headers
+        run: |
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends cuda-nvcc-12-5 libcurand-dev-12-5
+      - name: compile for the T4
+        run: |
+          /usr/local/cuda-12.5/bin/nvcc --version
+          /usr/local/cuda-12.5/bin/nvcc -O3 -std=c++17 -arch=sm_75 -x cu forks.cu -o forks_gpu

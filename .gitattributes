@@ -1,0 +1,4 @@
+*.cu linguist-language=Cuda
+*.ipynb linguist-generated=true
+data/** linguist-generated=true
+results/** linguist-generated=true
