@@ -1,5 +1,26 @@
 # how-many-forks
 
+**Was one move in a game good or bad? This tests how many tries you need to find out.**
+
+An AI plays a small game of Snake.
+To judge one move, you can copy the game at that moment and play it to the end many times, with that move and with a fresh choice.
+Or you can play many whole games from that moment and look at how the ones with that move ended.
+This project compares the two ways, with the same amount of computing.
+
+**Result:** the copies gave no advantage.
+With 8 copies per side, both ways were right in 69% of the cases.
+With 64 copies per side, the copies were right in 86%.
+
+**Why CUDA:** CUDA is NVIDIA's way to run normal C++ code on a graphics card.
+A graphics card runs thousands of small jobs at the same time.
+Here, each job plays one game.
+
+**Limit:** this is one small game.
+A laptop can solve it exactly, and that is how the test itself was checked.
+
+<details>
+<summary>How to run it, all numbers, and how it was tested</summary>
+
 A CUDA test of how many forks of a running agent get the sign of a decisive move right, on a small Snake game.
 
 <!-- results:start -->
@@ -232,3 +253,5 @@ Nothing here shows that the fork counts carry over to language model agents.
 - [agent-credit-bench](https://github.com/hectopascal/agent-credit-bench): tests credit estimators against exact values on tiny decision processes, in Python on the CPU. We ask how many sampled forks give the right sign at an equal step budget.
 - [CuLE](https://github.com/NVlabs/cule): runs thousands of Atari games on the GPU for reinforcement learning. Our game is far smaller, and each thread runs both the game and the policy so that it can fork from any state.
 - [snake-rl-from-scratch](https://github.com/danielpuri1901/snake-rl-from-scratch): the game, the network and the training code, used unchanged.
+
+</details>
