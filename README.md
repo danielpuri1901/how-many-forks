@@ -1,22 +1,18 @@
 # how-many-forks
 
-**Was one move in a game good or bad? This tests how many tries you need to find out.**
+**Benchmark of Monte Carlo rollouts for credit assignment on a GPU (CUDA)**
 
-An AI plays a small game of Snake.
-To judge one move, you can copy the game at that moment and play it to the end many times, with that move and with a fresh choice.
-Or you can play many whole games from that moment and look at how the ones with that move ended.
-This project compares the two ways, with the same amount of computing.
+A Monte Carlo rollout plays a game to the end from one position.
+Many rollouts together show if a move was good or bad.
+This benchmark measures how many of them you need.
+CUDA runs C++ code on an NVIDIA GPU, so thousands of games can run in parallel.
 
-**Result:** the copies gave no advantage.
-With 8 copies per side, both ways were right in 69% of the cases.
-With 64 copies per side, the copies were right in 86%.
-
-**Why CUDA:** CUDA is NVIDIA's way to run normal C++ code on a graphics card.
-A graphics card runs thousands of small jobs at the same time.
-Here, each job plays one game.
-
-**Limit:** this is one small game.
-A laptop can solve it exactly, and that is how the test itself was checked.
+I used a small Snake game and compared two methods with the same number of game steps.
+The first forks the game at one move and tests that move against a fresh choice.
+The second plays whole runs from the same position and scores the move by their results, similar to GRPO.
+With 8 forks per side, both methods were right in 69% of the cases, so forking gave no advantage.
+With 64 forks per side, forking was right in 86%.
+The result holds for this one game only.
 
 <details>
 <summary>How to run it, all numbers, and how it was tested</summary>
